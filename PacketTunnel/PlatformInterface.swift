@@ -58,12 +58,6 @@ final class PlatformInterface: NSObject, LibboxPlatformInterfaceProtocol {
     func autoDetectControl(_ fd: Int32) throws {}
 
     func openTun(_ options: (any LibboxTunOptionsProtocol)?, ret0_: UnsafeMutablePointer<Int32>?) throws {
-        try runBlocking { [self] in
-            try await openTunAsync(options, ret0_)
-        }
-    }
-
-    private func openTunAsync(_ options: (any LibboxTunOptionsProtocol)?, _ ret0_: UnsafeMutablePointer<Int32>?) async throws {
         guard let options else {
             throw NSError(domain: "PlatformInterface", code: 1, userInfo: [NSLocalizedDescriptionKey: "Nil LibboxTunOptions"])
         }
@@ -175,7 +169,18 @@ final class PlatformInterface: NSObject, LibboxPlatformInterfaceProtocol {
         }
 
         networkSettings = settings
-        try await tunnel.setTunnelNetworkSettings(settings)
+        let sem = DispatchSemaphore(value: 0)
+        var settingsError: Error?
+        tunnel.setTunnelNetworkSettings(settings) { err in
+            settingsError = err
+            sem.signal()
+        }
+        if sem.wait(timeout: .now() + 8.0) == .timedOut {
+            throw NSError(domain: "PlatformInterface", code: 4, userInfo: [NSLocalizedDescriptionKey: "setTunnelNetworkSettings timed out"])
+        }
+        if let settingsError {
+            throw settingsError
+        }
 
         if let tunFd = tunnel.packetFlow.value(forKeyPath: "socket.fileDescriptor") as? Int32, tunFd >= 0 {
             ret0_.pointee = tunFd

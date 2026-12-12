@@ -10,15 +10,21 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         AppGroupConfig.clearTunnelLog()
         AppGroupConfig.appendTunnelLog("正在启动 sing-box 内核...")
 
-        do {
-            try prepareDirectoriesAndRules()
-            try setupLibbox()
-            try startSingBoxService()
-            AppGroupConfig.appendTunnelLog("VPN 隧道启动成功 (gVisor + FakeIP)")
-            completionHandler(nil)
-        } catch {
-            AppGroupConfig.appendTunnelLog("启动失败: \(error.localizedDescription)")
-            completionHandler(error)
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            guard let self else {
+                completionHandler(NSError(domain: "PacketTunnel", code: -1, userInfo: [NSLocalizedDescriptionKey: "Provider deallocated"]))
+                return
+            }
+            do {
+                try self.prepareDirectoriesAndRules()
+                try self.setupLibbox()
+                try self.startSingBoxService()
+                AppGroupConfig.appendTunnelLog("VPN 隧道启动成功 (gVisor + FakeIP)")
+                completionHandler(nil)
+            } catch {
+                AppGroupConfig.appendTunnelLog("启动失败: \(error.localizedDescription)")
+                completionHandler(error)
+            }
         }
     }
 
