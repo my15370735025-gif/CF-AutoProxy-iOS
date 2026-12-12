@@ -51,11 +51,11 @@ final class PlatformInterface: NSObject, LibboxPlatformInterfaceProtocol {
         super.init()
     }
 
-    func usePlatformAutoDetectInterfaceControl() -> Bool {
+    func usePlatformAutoDetectControl() -> Bool {
         false
     }
 
-    func autoDetectInterfaceControl(_ fd: Int32) throws {}
+    func autoDetectControl(_ fd: Int32) throws {}
 
     func openTun(_ options: (any LibboxTunOptionsProtocol)?, ret0_: UnsafeMutablePointer<Int32>?) throws {
         try runBlocking { [self] in
@@ -318,7 +318,7 @@ final class PlatformInterface: NSObject, LibboxPlatformInterfaceProtocol {
         _ = sem2.wait(timeout: .now() + 2.0)
     }
 
-    func sendNotification(_ notification: LibboxNotification?) throws {}
+    func send(_ notification: LibboxNotification?) throws {}
 
     func reset() {
         networkSettings = nil
