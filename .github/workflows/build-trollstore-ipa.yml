@@ -1,0 +1,134 @@
+name: Build CF-AutoProxy v6 IPA for TrollStore
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ipa:
+    name: Build CF-AutoProxy v6 IPA (arm64, sing-box Libbox)
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Select Xcode 16.4
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: "16.4"
+
+      - name: Setup Go 1.23
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23"
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Download offline sing-box SRS rule-sets
+        run: |
+          mkdir -p Resources/Rules
+          curl -fsSL -o Resources/Rules/geosite-cn.srs \
+            https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-cn.srs
+          curl -fsSL -o Resources/Rules/geoip-cn.srs \
+            https://raw.githubusercontent.com/SagerNet/sing-geoip/rule-set/geoip-cn.srs
+          curl -fsSL -o Resources/Rules/geosite-geolocation-!cn.srs \
+            https://raw.githubusercontent.com/SagerNet/sing-geosite/rule-set/geosite-geolocation-!cn.srs
+          ls -lh Resources/Rules/
+
+      - name: Build Libbox.xcframework (sing-box v1.11.15, iOS arm64) & validate config
+        run: |
+          git clone --depth 1 --branch v1.11.15 https://github.com/SagerNet/sing-box.git /tmp/sing-box
+          go install github.com/sagernet/gomobile/cmd/gomobile@v0.1.4
+          go install github.com/sagernet/gomobile/cmd/gobind@v0.1.4
+          export PATH="$(go env GOPATH)/bin:$PATH"
+          gomobile init
+
+          pushd /tmp/sing-box
+          # Validate our sing-box v1.11.15 JSON schema before compiling iOS app
+          go build -tags "with_gvisor,with_quic,with_utls,with_dhcp,with_low_memory" -o /tmp/sing-box-cli ./cmd/sing-box
+          popd
+          /tmp/sing-box-cli check -c scripts/test_singbox_config.json
+
+          pushd /tmp/sing-box
+          go run ./cmd/internal/build_libbox -target apple -platform ios/arm64
+          popd
+
+          mkdir -p Frameworks
+          mv /tmp/sing-box/Libbox.xcframework Frameworks/Libbox.xcframework
+          ls -la Frameworks/Libbox.xcframework
+
+      - name: Generate Xcode project and build arm64 Release
+        run: |
+          xcodegen generate
+          xcodebuild clean build \
+            -project CF-AutoProxy.xcodeproj \
+            -scheme CF-AutoProxy \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination "generic/platform=iOS" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            ARCHS=arm64
+
+      - name: Ad-hoc sign with TrollStore entitlements and package IPA
+        run: |
+          rm -rf Payload CF-AutoProxy.ipa
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/CF-AutoProxy.app Payload/
+
+          # Remove dSYMs to avoid TrollStore ldid Error 175
+          find Payload -name "*.dSYM" -exec rm -rf {} +
+
+          # Sign embedded frameworks if any
+          if [ -d Payload/CF-AutoProxy.app/Frameworks ]; then
+            for fw in Payload/CF-AutoProxy.app/Frameworks/*.framework; do
+              if [ -d "$fw" ]; then
+                codesign --force --sign - --timestamp=none "$fw"
+              fi
+            done
+          fi
+
+          # Sign PacketTunnel extension first, then main app
+          codesign --force --sign - --timestamp=none \
+            --entitlements Entitlements/PacketTunnel.entitlements \
+            Payload/CF-AutoProxy.app/PlugIns/PacketTunnel.appex
+
+          codesign --force --sign - --timestamp=none \
+            --entitlements Entitlements/CF-AutoProxy.entitlements \
+            Payload/CF-AutoProxy.app
+
+          echo "=== Main App Entitlements ==="
+          codesign -d --entitlements :- Payload/CF-AutoProxy.app
+          echo "=== PacketTunnel Entitlements ==="
+          codesign -d --entitlements :- Payload/CF-AutoProxy.app/PlugIns/PacketTunnel.appex
+
+          zip -qry CF-AutoProxy.ipa Payload
+          ls -lh CF-AutoProxy.ipa
+
+      - name: Upload CF-AutoProxy.ipa artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CF-AutoProxy-v6-TrollStore-IPA
+          path: CF-AutoProxy.ipa
+          retention-days: 30
+
+      - name: Publish CF-AutoProxy.ipa to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create v6.0.0 CF-AutoProxy.ipa \
+            --repo "${{ github.repository }}" \
+            --title "CF-AutoProxy v6.0.0 for TrollStore (iOS 16+)" \
+            --notes "Rebuilt on sing-box Libbox v1.11.15 (native gVisor TUN + FakeIP + offline China split routing)." \
+            2>/dev/null || \
+          gh release upload v6.0.0 CF-AutoProxy.ipa \
+            --repo "${{ github.repository }}" \
+            --clobber

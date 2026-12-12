@@ -1,0 +1,69 @@
+name: CF-AutoProxy
+options:
+  bundleIdPrefix: com.thvse
+  deploymentTarget:
+    iOS: "16.0"
+  xcodeVersion: "16.4"
+
+settings:
+  base:
+    ARCHS: arm64
+    ONLY_ACTIVE_ARCH: YES
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGN_IDENTITY: ""
+    ENABLE_BITCODE: NO
+    DEBUG_INFORMATION_FORMAT: dwarf
+
+targets:
+  CF-AutoProxy:
+    type: application
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: App
+      - path: Shared
+    settings:
+      base:
+        PRODUCT_NAME: CF-AutoProxy
+        PRODUCT_BUNDLE_IDENTIFIER: com.thvse.cfautoproxy
+        MARKETING_VERSION: "6.0.0"
+        CURRENT_PROJECT_VERSION: "6"
+        INFOPLIST_FILE: App/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Entitlements/CF-AutoProxy.entitlements
+        TARGETED_DEVICE_FAMILY: "1,2"
+    dependencies:
+      - target: PacketTunnel
+        embed: true
+      - sdk: NetworkExtension.framework
+      - sdk: Network.framework
+
+  PacketTunnel:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "16.0"
+    sources:
+      - path: PacketTunnel
+      - path: Shared
+      - path: Resources/Rules
+        type: folder
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: PacketTunnel
+        PRODUCT_BUNDLE_IDENTIFIER: com.thvse.cfautoproxy.PacketTunnel
+        MARKETING_VERSION: "6.0.0"
+        CURRENT_PROJECT_VERSION: "6"
+        INFOPLIST_FILE: PacketTunnel/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Entitlements/PacketTunnel.entitlements
+        APPLICATION_EXTENSION_API_ONLY: YES
+        TARGETED_DEVICE_FAMILY: "1,2"
+        OTHER_LDFLAGS: "$(inherited) -lresolv"
+    dependencies:
+      - framework: Frameworks/Libbox.xcframework
+        embed: false
+      - sdk: NetworkExtension.framework
+      - sdk: Network.framework
+      - sdk: libresolv.tbd
