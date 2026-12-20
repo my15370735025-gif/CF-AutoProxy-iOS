@@ -12,6 +12,8 @@ final class VPNManager: ObservableObject {
     @Published var benchmarkProgress: String = ""
     @Published var isTestingSplit: Bool = false
     @Published var splitTestResult: String = ""
+    @Published var isComparingDirect: Bool = false
+    @Published var directCompareResult: String = ""
     @Published var errorBanner: String = ""
 
     private var manager: NETunnelProviderManager?
@@ -19,7 +21,7 @@ final class VPNManager: ObservableObject {
     private var logTimer: Timer?
 
     init() {
-        appendAppLog("CF-AutoProxy v6 (sing-box Libbox 内核) 已就绪")
+        appendAppLog("CF-AutoProxy v6.1 (sing-box Libbox 内核) 已就绪")
         Task {
             await loadManager()
         }
@@ -120,9 +122,8 @@ final class VPNManager: ObservableObject {
     func refreshTunnelLogs() {
         let tLogs = AppGroupConfig.readTunnelLogs(maxLines: 60)
         if !tLogs.isEmpty {
-            let combined = tLogs
-            if combined.last != logs.last {
-                for line in combined.suffix(12) where !logs.contains(line) {
+            if tLogs.last != logs.last {
+                for line in tLogs.suffix(12) where !logs.contains(line) {
                     logs.append(line)
                 }
                 if logs.count > 120 {
@@ -166,7 +167,7 @@ final class VPNManager: ObservableObject {
             self.manager = mgr
             observeStatus()
 
-            appendAppLog("正在连接: \(profile.activeDisplayName) [\(profile.routingMode.displayName)]")
+            appendAppLog("正在连接: \(profile.activeDisplayName) [\(profile.routingMode.displayName), 直连白名单 \(profile.effectiveDirectDomains.count) 项]")
             try mgr.connection.startVPNTunnel()
         } catch {
             errorBanner = "启动 VPN 失败: \(error.localizedDescription)"
@@ -187,6 +188,97 @@ final class VPNManager: ObservableObject {
             await reloadTunnel()
         } else {
             await connect()
+        }
+    }
+
+    func smartSwitchNext() async {
+        let banned = Set(profile.bannedIPs)
+        var order: [String] = []
+        if profile.directLine?.hasReality == true {
+            order.append(ServerProfile.directRealityID)
+        }
+        if profile.directLine?.hasHy2 == true {
+            order.append(ServerProfile.directHy2ID)
+        }
+        let cfSorted = profile.nodes
+            .filter { !banned.contains($0.ip) }
+            .sorted { ($0.latencyMs ?? 99999) < ($1.latencyMs ?? 99999) }
+            .map(\.ip)
+        order.append(contentsOf: cfSorted)
+
+        guard !order.isEmpty else {
+            errorBanner = "没有可切换的可用节点"
+            return
+        }
+        let next: String
+        if let idx = order.firstIndex(of: profile.activeIP) {
+            next = order[(idx + 1) % order.count]
+        } else {
+            next = order[0]
+        }
+        await switchNode(next)
+    }
+
+    func toggleLockCurrentNode() {
+        profile.lockCurrentNode.toggle()
+        saveProfile()
+        appendAppLog(profile.lockCurrentNode ? "🔒 已锁定当前节点: \(profile.activeDisplayName)" : "🔓 已解锁节点自动切换")
+    }
+
+    func banCurrentNode() async {
+        let cur = profile.activeIP
+        guard cur != ServerProfile.directRealityID && cur != ServerProfile.directHy2ID else {
+            appendAppLog("直连专线不支持拉黑，可直接切换其他节点")
+            return
+        }
+        if !profile.bannedIPs.contains(cur) {
+            profile.bannedIPs.append(cur)
+            saveProfile()
+            appendAppLog("已拉黑 CF 节点: \(cur)")
+        }
+        await smartSwitchNext()
+    }
+
+    func clearBannedNodes() {
+        profile.bannedIPs.removeAll()
+        saveProfile()
+        appendAppLog("已清空 CF 拉黑列表")
+    }
+
+    func toggleWhitelistPreset(_ presetID: String) async {
+        if let idx = profile.enabledWhitelistApps.firstIndex(of: presetID) {
+            profile.enabledWhitelistApps.remove(at: idx)
+        } else {
+            profile.enabledWhitelistApps.append(presetID)
+        }
+        saveProfile()
+        let name = AppWhitelistPreset.allPresets.first(where: { $0.id == presetID })?.name ?? presetID
+        let enabled = profile.enabledWhitelistApps.contains(presetID)
+        appendAppLog("\(enabled ? "✅ 已启用" : "⚪ 已关闭")白名单: \(name)")
+        if isConnected {
+            await reloadTunnel()
+        }
+    }
+
+    func addCustomDirectDomain(_ raw: String) async {
+        let cleaned = SingBoxConfigBuilder.cleanDomains([raw])
+        guard let domain = cleaned.first else { return }
+        if !profile.directDomains.contains(domain) {
+            profile.directDomains.append(domain)
+            saveProfile()
+            appendAppLog("✅ 已添加自定义直连域名: \(domain)")
+            if isConnected {
+                await reloadTunnel()
+            }
+        }
+    }
+
+    func removeCustomDirectDomain(_ domain: String) async {
+        profile.directDomains.removeAll { $0.lowercased() == domain.lowercased() }
+        saveProfile()
+        appendAppLog("已移除自定义直连域名: \(domain)")
+        if isConnected {
+            await reloadTunnel()
         }
     }
 
@@ -226,6 +318,10 @@ final class VPNManager: ObservableObject {
     }
 
     func importFromURL(_ url: URL) {
+        if url.isFileURL {
+            Task { await importFromFileURL(url) }
+            return
+        }
         guard url.scheme?.lowercased() == "cfautoproxy",
               let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let dataParam = comps.queryItems?.first(where: { $0.name == "data" })?.value else {
@@ -243,25 +339,83 @@ final class VPNManager: ObservableObject {
             appendAppLog(errorBanner)
             return
         }
+        applyImportedData(raw, sourceLabel: "URL Scheme")
+    }
+
+    func importFromFileURL(_ url: URL) async {
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer {
+            if accessed {
+                url.stopAccessingSecurityScopedResource()
+            }
+        }
         do {
-            let imported = try JSONDecoder().decode(ServerProfile.self, from: raw)
+            let data = try Data(contentsOf: url)
+            applyImportedData(data, sourceLabel: url.lastPathComponent)
+            if isConnected {
+                await reloadTunnel()
+            }
+        } catch {
+            errorBanner = "读取配置文件失败: \(error.localizedDescription)"
+            appendAppLog(errorBanner)
+        }
+    }
+
+    private func applyImportedData(_ raw: Data, sourceLabel: String) {
+        do {
+            let imported = try ServerProfile.decodeFlexible(from: raw)
             self.profile = imported
             try imported.save()
             errorBanner = ""
-            appendAppLog("✅ 已成功导入配置（\(imported.nodes.count) 个 CF 节点，默认模式: \(imported.routingMode.displayName)）")
+            let rText = imported.directLine?.hasReality == true ? "含 Reality" : "无 Reality"
+            let hText = imported.directLine?.hasHy2 == true ? "含 Hy2" : "无 Hy2"
+            appendAppLog("✅ 已导入 [\(sourceLabel)]：\(imported.nodes.count) 个 CF 节点 | \(rText) / \(hText) | 白名单 \(imported.enabledWhitelistApps.count) 个应用")
         } catch {
             errorBanner = "导入配置 JSON 解析失败: \(error.localizedDescription)"
             appendAppLog(errorBanner)
         }
     }
 
+    func compareDirectLines() async {
+        guard !isComparingDirect else { return }
+        isComparingDirect = true
+        directCompareResult = "正在对比测速专线与 CF 节点..."
+        appendAppLog("⚡ 开始对比测速 7950X-Reality / 7950X-Hy2 / CF 节点...")
+
+        let dl = profile.directLine
+        let port = UInt16(profile.port)
+        let cfTarget = (!profile.activeIP.hasPrefix("direct:") && !profile.activeIP.isEmpty)
+            ? profile.activeIP
+            : (profile.nodes.first?.ip ?? "")
+
+        var parts: [String] = []
+        if let dl, dl.hasReality {
+            let ms = await Self.probeTCP(ip: dl.host, port: UInt16(dl.realityPort), timeoutSec: 2.5)
+            parts.append("Reality: \(ms.map { "\($0)ms" } ?? "超时")")
+        }
+        if let dl, dl.hasHy2 {
+            let ok = await Self.probeUDP(ip: dl.host, port: UInt16(dl.hy2Port), timeoutSec: 1.5)
+            parts.append("Hy2(UDP): \(ok ? "可达" : "受限/无响应")")
+        }
+        if !cfTarget.isEmpty {
+            let ms = await Self.probeTCP(ip: cfTarget, port: port, timeoutSec: 2.5)
+            parts.append("CF(\(cfTarget)): \(ms.map { "\($0)ms" } ?? "超时")")
+        }
+
+        let summary = parts.isEmpty ? "无可测节点" : parts.joined(separator: " | ")
+        directCompareResult = summary
+        appendAppLog("⚡ 对比结果 — \(summary)")
+        isComparingDirect = false
+    }
+
     func benchmarkCFNodes() async {
         guard !isBenchmarking else { return }
         isBenchmarking = true
-        benchmarkProgress = "正在测速 \(profile.nodes.count) 个 CF 节点..."
-        appendAppLog("开始并发优选 \(profile.nodes.count) 个 CF 节点 (TCP:\(profile.port))...")
+        let banned = Set(profile.bannedIPs)
+        let candidates = profile.nodes.filter { !banned.contains($0.ip) }
+        benchmarkProgress = "正在测速 \(candidates.count) 个 CF 节点..."
+        appendAppLog("开始并发优选 \(candidates.count) 个 CF 节点 (TCP:\(profile.port))...")
 
-        let candidates = profile.nodes
         let port = UInt16(profile.port)
         var results: [CFNode] = []
 
@@ -299,12 +453,11 @@ final class VPNManager: ObservableObject {
         }
 
         results.sort { a, b in
-            let la = a.latencyMs ?? 99999
-            let lb = b.latencyMs ?? 99999
-            return la < lb
+            (a.latencyMs ?? 99999) < (b.latencyMs ?? 99999)
         }
 
-        profile.nodes = results
+        let bannedNodes = profile.nodes.filter { banned.contains($0.ip) }
+        profile.nodes = results + bannedNodes
         if let best = results.first, let ms = best.latencyMs {
             profile.activeIP = best.ip
             saveProfile()
@@ -329,7 +482,7 @@ final class VPNManager: ObservableObject {
         return await withCheckedContinuation { continuation in
             let start = CFAbsoluteTimeGetCurrent()
             let conn = NWConnection(host: NWEndpoint.Host(ip), port: nwPort, using: .tcp)
-            let queue = DispatchQueue(label: "cf.probe.\(ip)")
+            let queue = DispatchQueue(label: "cf.probe.\(ip).\(port)")
             let lock = NSLock()
             var finished = false
 
@@ -363,20 +516,59 @@ final class VPNManager: ObservableObject {
         }
     }
 
+    private static func probeUDP(ip: String, port: UInt16, timeoutSec: Double) async -> Bool {
+        guard let nwPort = NWEndpoint.Port(rawValue: port) else { return false }
+        return await withCheckedContinuation { continuation in
+            let conn = NWConnection(host: NWEndpoint.Host(ip), port: nwPort, using: .udp)
+            let queue = DispatchQueue(label: "cf.udp.\(ip).\(port)")
+            let lock = NSLock()
+            var finished = false
+
+            func finish(_ ok: Bool) {
+                lock.lock()
+                if finished {
+                    lock.unlock()
+                    return
+                }
+                finished = true
+                lock.unlock()
+                conn.cancel()
+                continuation.resume(returning: ok)
+            }
+
+            conn.stateUpdateHandler = { state in
+                switch state {
+                case .ready:
+                    finish(true)
+                case .failed, .cancelled:
+                    finish(false)
+                default:
+                    break
+                }
+            }
+            conn.start(queue: queue)
+            queue.asyncAfter(deadline: .now() + timeoutSec) {
+                finish(false)
+            }
+        }
+    }
+
     func runRealSplitTest() async {
         guard !isTestingSplit else { return }
         isTestingSplit = true
-        splitTestResult = "正在通过系统隧道实测国内直连 + 海外代理..."
-        appendAppLog("🩺 开始真实链路分流测试 (走系统 TUN，不走本地回环)...")
+        splitTestResult = "正在通过系统隧道实测 有度 / 百度 (直连) + Google / X (代理)..."
+        appendAppLog("🩺 开始真实链路分流测试 (走系统 TUN)...")
 
+        async let youduApiRes = Self.probeURL("https://api.youdu.net", timeout: 6)
+        async let youduCorpRes = Self.probeURL("http://maxvision.eicp.net:7080", timeout: 6)
         async let cnRes = Self.probeURL("https://www.baidu.com", timeout: 6)
         async let googleRes = Self.probeURL("https://www.google.com/generate_204", timeout: 8)
         async let xRes = Self.probeURL("https://x.com", timeout: 8)
 
-        let (cn, gg, xx) = await (cnRes, googleRes, xRes)
-        let summary = "国内百度: \(cn) | Google: \(gg) | X: \(xx)"
+        let (ydApi, ydCorp, cn, gg, xx) = await (youduApiRes, youduCorpRes, cnRes, googleRes, xRes)
+        let summary = "有度API: \(ydApi) | 公司有度: \(ydCorp)\n百度: \(cn) | Google: \(gg) | X: \(xx)"
         splitTestResult = summary
-        appendAppLog("🩺 实测结果 — \(summary)")
+        appendAppLog("🩺 实测结果 — \(summary.replacingOccurrences(of: "\n", with: " | "))")
         isTestingSplit = false
     }
 

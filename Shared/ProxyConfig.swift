@@ -90,11 +90,100 @@ public enum RoutingMode: String, Codable, CaseIterable, Identifiable {
 
     public var subtitle: String {
         switch self {
-        case .bypassCN: return "国内 App/网站直连，X / Google / YouTube 等自动走代理（推荐）"
+        case .bypassCN: return "国内 App 与白名单域名本地直连（不走 FakeIP），海外站点自动走代理（推荐）"
         case .blacklist: return "仅代理清单与海外常见站点走代理，其余全部直连"
         case .global: return "除局域网与节点本身外，所有流量全部走代理"
         }
     }
+}
+
+public struct AppWhitelistPreset: Identifiable, Hashable {
+    public let id: String
+    public let name: String
+    public let icon: String
+    public let domains: [String]
+
+    public init(id: String, name: String, icon: String, domains: [String]) {
+        self.id = id
+        self.name = name
+        self.icon = icon
+        self.domains = domains
+    }
+
+    public static let allPresets: [AppWhitelistPreset] = [
+        AppWhitelistPreset(
+            id: "youdu",
+            name: "有度 (含公司服)",
+            icon: "building.2.fill",
+            domains: [
+                "maxvision.eicp.net", "eicp.net", "oray.com", "oray.net",
+                "youdu.cn", "youdu.im", "youdu.net", "xindai.cn"
+            ]
+        ),
+        AppWhitelistPreset(
+            id: "wechat",
+            name: "微信",
+            icon: "message.fill",
+            domains: [
+                "qq.com", "weixin.qq.com", "wechat.com", "weixin.com", "wx.qq.com",
+                "qpic.cn", "qlogo.cn", "gtimg.cn", "gtimg.com", "tenpay.com",
+                "servicewechat.com", "weixinbridge.com", "tencent.com",
+                "tencent-cloud.net", "myqcloud.com", "wechatpay.cn"
+            ]
+        ),
+        AppWhitelistPreset(
+            id: "douyin",
+            name: "抖音",
+            icon: "play.rectangle.fill",
+            domains: [
+                "douyin.com", "douyincdn.com", "douyinpic.com", "douyinvod.com",
+                "douyinstatic.com", "douyinliving.com", "iesdouyin.com", "amemv.com",
+                "snssdk.com", "bytedance.com", "bytedance.net", "byteimg.com",
+                "bytetos.com", "bytegecko.com", "bytegoofy.com", "bytescm.com",
+                "bytecdn.cn", "pstatp.com", "zjcdn.com", "zijieapi.com",
+                "toutiao.com", "toutiaoapi.com", "volccdn.com"
+            ]
+        ),
+        AppWhitelistPreset(
+            id: "alipay",
+            name: "支付宝",
+            icon: "creditcard.fill",
+            domains: [
+                "alipay.com", "alipayobjects.com", "alipaydns.com",
+                "antgroup.com", "antfin.com", "alicdn.com", "aliyun.com",
+                "aliyuncs.com", "taobao.com", "tmall.com", "amap.com"
+            ]
+        ),
+        AppWhitelistPreset(
+            id: "unionpay",
+            name: "云闪付",
+            icon: "wave.3.right.circle.fill",
+            domains: [
+                "95516.com", "unionpay.com", "unionpaysecure.com",
+                "unionpayintl.com", "cup.com.cn"
+            ]
+        ),
+        AppWhitelistPreset(
+            id: "huabao",
+            name: "华宝智投",
+            icon: "chart.line.uptrend.xyaxis",
+            domains: [
+                "touker.com", "hbzq.com", "hwabao.cn",
+                "cnhbstock.com", "hbsec.com.cn"
+            ]
+        ),
+        AppWhitelistPreset(
+            id: "chelaile",
+            name: "车来了",
+            icon: "bus.fill",
+            domains: [
+                "chelaile.net.cn", "chelaile.com", "chelaile.cn",
+                "yuangongbao.com", "metabus.cn"
+            ]
+        )
+    ]
+
+    public static let defaultEnabledIDs: [String] = allPresets.map(\.id)
 }
 
 public struct CFNode: Codable, Identifiable, Equatable {
@@ -120,6 +209,43 @@ public struct DirectLineConfig: Codable, Equatable {
     public var realitySNI: String
     public var hy2Port: Int
     public var hy2Auth: String
+    public var hy2SNI: String
+
+    public init(
+        host: String,
+        realityPort: Int,
+        realityUUID: String,
+        realityPublicKey: String,
+        realitySNI: String,
+        hy2Port: Int,
+        hy2Auth: String,
+        hy2SNI: String = "tls"
+    ) {
+        self.host = host
+        self.realityPort = realityPort
+        self.realityUUID = realityUUID
+        self.realityPublicKey = realityPublicKey
+        self.realitySNI = realitySNI
+        self.hy2Port = hy2Port
+        self.hy2Auth = hy2Auth
+        self.hy2SNI = hy2SNI
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case host, realityPort, realityUUID, realityPublicKey, realitySNI, hy2Port, hy2Auth, hy2SNI
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.host = try c.decodeIfPresent(String.self, forKey: .host) ?? ""
+        self.realityPort = try c.decodeIfPresent(Int.self, forKey: .realityPort) ?? 0
+        self.realityUUID = try c.decodeIfPresent(String.self, forKey: .realityUUID) ?? ""
+        self.realityPublicKey = try c.decodeIfPresent(String.self, forKey: .realityPublicKey) ?? ""
+        self.realitySNI = try c.decodeIfPresent(String.self, forKey: .realitySNI) ?? "www.cloudflare.com"
+        self.hy2Port = try c.decodeIfPresent(Int.self, forKey: .hy2Port) ?? 0
+        self.hy2Auth = try c.decodeIfPresent(String.self, forKey: .hy2Auth) ?? ""
+        self.hy2SNI = try c.decodeIfPresent(String.self, forKey: .hy2SNI) ?? "tls"
+    }
 
     public var hasReality: Bool {
         !host.isEmpty && realityPort > 0 && !realityUUID.isEmpty && !realityPublicKey.isEmpty
@@ -136,13 +262,21 @@ public struct DirectLineConfig: Codable, Equatable {
         realityPublicKey: "",
         realitySNI: "www.cloudflare.com",
         hy2Port: 0,
-        hy2Auth: ""
+        hy2Auth: "",
+        hy2SNI: "tls"
     )
 }
 
 public struct ServerProfile: Codable, Equatable {
     public static let directRealityID = "direct:7950x-reality"
     public static let directHy2ID = "direct:7950x-hy2"
+
+    public static let coreDirectDomains: [String] = [
+        "cn", "apple.com", "icloud.com", "cdn-apple.com",
+        "thvsefr.com", "feishu.cn", "feishu.com",
+        "alipan.com", "aliyundrive.com", "bing.com",
+        "baidu.com", "jd.com", "bilibili.com", "12306.cn"
+    ]
 
     public var uuid: String
     public var host: String
@@ -156,6 +290,81 @@ public struct ServerProfile: Codable, Equatable {
     public var proxyDomains: [String]
     public var directDomains: [String]
     public var directLine: DirectLineConfig?
+    public var enabledWhitelistApps: [String]
+    public var lockCurrentNode: Bool
+    public var autoFailover: Bool
+    public var bannedIPs: [String]
+
+    public init(
+        uuid: String,
+        host: String,
+        sni: String,
+        port: Int,
+        path: String,
+        fingerprint: String,
+        activeIP: String,
+        routingMode: RoutingMode,
+        nodes: [CFNode],
+        proxyDomains: [String],
+        directDomains: [String],
+        directLine: DirectLineConfig?,
+        enabledWhitelistApps: [String] = AppWhitelistPreset.defaultEnabledIDs,
+        lockCurrentNode: Bool = false,
+        autoFailover: Bool = true,
+        bannedIPs: [String] = []
+    ) {
+        self.uuid = uuid
+        self.host = host
+        self.sni = sni
+        self.port = port
+        self.path = path
+        self.fingerprint = fingerprint
+        self.activeIP = activeIP
+        self.routingMode = routingMode
+        self.nodes = nodes
+        self.proxyDomains = proxyDomains
+        self.directDomains = directDomains
+        self.directLine = directLine
+        self.enabledWhitelistApps = enabledWhitelistApps
+        self.lockCurrentNode = lockCurrentNode
+        self.autoFailover = autoFailover
+        self.bannedIPs = bannedIPs
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case uuid, host, sni, port, path, fingerprint, activeIP, routingMode
+        case nodes, proxyDomains, directDomains, directLine
+        case enabledWhitelistApps, lockCurrentNode, autoFailover, bannedIPs
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        self.uuid = try c.decodeIfPresent(String.self, forKey: .uuid) ?? ""
+        self.host = try c.decodeIfPresent(String.self, forKey: .host) ?? ""
+        self.sni = try c.decodeIfPresent(String.self, forKey: .sni) ?? ""
+        self.port = try c.decodeIfPresent(Int.self, forKey: .port) ?? 8443
+        self.path = try c.decodeIfPresent(String.self, forKey: .path) ?? "/ws"
+        self.fingerprint = try c.decodeIfPresent(String.self, forKey: .fingerprint) ?? "chrome"
+        self.activeIP = try c.decodeIfPresent(String.self, forKey: .activeIP) ?? ""
+        self.routingMode = try c.decodeIfPresent(RoutingMode.self, forKey: .routingMode) ?? .bypassCN
+        self.nodes = try c.decodeIfPresent([CFNode].self, forKey: .nodes) ?? []
+        self.proxyDomains = try c.decodeIfPresent([String].self, forKey: .proxyDomains) ?? []
+        self.directDomains = try c.decodeIfPresent([String].self, forKey: .directDomains) ?? []
+        self.directLine = try c.decodeIfPresent(DirectLineConfig.self, forKey: .directLine)
+        self.enabledWhitelistApps = try c.decodeIfPresent([String].self, forKey: .enabledWhitelistApps) ?? AppWhitelistPreset.defaultEnabledIDs
+        self.lockCurrentNode = try c.decodeIfPresent(Bool.self, forKey: .lockCurrentNode) ?? false
+        self.autoFailover = try c.decodeIfPresent(Bool.self, forKey: .autoFailover) ?? true
+        self.bannedIPs = try c.decodeIfPresent([String].self, forKey: .bannedIPs) ?? []
+    }
+
+    public var effectiveDirectDomains: [String] {
+        var combined: [String] = directDomains + Self.coreDirectDomains
+        let enabledSet = Set(enabledWhitelistApps)
+        for preset in AppWhitelistPreset.allPresets where enabledSet.contains(preset.id) {
+            combined.append(contentsOf: preset.domains)
+        }
+        return SingBoxConfigBuilder.cleanDomains(combined)
+    }
 
     public var isConfigured: Bool {
         if activeIP == Self.directRealityID {
@@ -209,9 +418,100 @@ public struct ServerProfile: Codable, Equatable {
             directDomains: [
                 "feishu.cn", "feishu.com", "alipan.com", "aliyundrive.com",
                 "longcat.chat", "a6api.vip", "bing.com", "steamcontent.com",
-                "qq.com", "weixin.qq.com", "taobao.com", "jd.com", "baidu.com", "bilibili.com"
+                "masuit.org"
             ],
-            directLine: .empty
+            directLine: .empty,
+            enabledWhitelistApps: AppWhitelistPreset.defaultEnabledIDs,
+            lockCurrentNode: false,
+            autoFailover: true,
+            bannedIPs: []
+        )
+    }
+
+    public static func decodeFlexible(from data: Data) throws -> ServerProfile {
+        if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let cfg = json["cfg"] as? [String: Any] {
+            return fromPCProfileJSON(root: json, cfg: cfg)
+        }
+        var decoded = try JSONDecoder().decode(ServerProfile.self, from: data)
+        if decoded.enabledWhitelistApps.isEmpty && !AppWhitelistPreset.defaultEnabledIDs.isEmpty {
+            decoded.enabledWhitelistApps = AppWhitelistPreset.defaultEnabledIDs
+        }
+        return decoded
+    }
+
+    private static func fromPCProfileJSON(root: [String: Any], cfg: [String: Any]) -> ServerProfile {
+        let uuid = cfg["uuid"] as? String ?? ""
+        let host = cfg["host"] as? String ?? ""
+        let sni = cfg["sni"] as? String ?? host
+        let port = (cfg["port"] as? NSNumber)?.intValue ?? 8443
+        let path = cfg["path"] as? String ?? "/"
+        let fingerprint = cfg["fingerprint"] as? String ?? "chrome"
+        let routingRaw = cfg["routing_mode"] as? String ?? RoutingMode.bypassCN.rawValue
+        let routingMode = RoutingMode(rawValue: routingRaw) ?? .bypassCN
+        let lockCurrent = cfg["lock_current_node"] as? Bool ?? false
+
+        var nodes: [CFNode] = []
+        if let pool = root["pool"] as? [String: Any],
+           let candidates = pool["candidates"] as? [[String: Any]] {
+            for item in candidates {
+                guard let ip = item["ip"] as? String, !ip.isEmpty else { continue }
+                let region = item["region"] as? String ?? "CF"
+                let ms = (item["probe_ms"] as? NSNumber)?.intValue ?? (item["latency_ms"] as? NSNumber)?.intValue
+                let failCount = (item["fail_count"] as? NSNumber)?.intValue ?? 0
+                nodes.append(CFNode(ip: ip, region: region, latencyMs: ms, failCount: failCount))
+            }
+        }
+
+        let directCfg: DirectLineConfig?
+        if let d = cfg["direct"] as? [String: Any] {
+            directCfg = DirectLineConfig(
+                host: d["host"] as? String ?? "",
+                realityPort: (d["reality_port"] as? NSNumber)?.intValue ?? 0,
+                realityUUID: d["uuid"] as? String ?? "",
+                realityPublicKey: d["public_key"] as? String ?? "",
+                realitySNI: d["sni"] as? String ?? "www.cloudflare.com",
+                hy2Port: (d["hy_port"] as? NSNumber)?.intValue ?? 0,
+                hy2Auth: d["auth"] as? String ?? "",
+                hy2SNI: "tls"
+            )
+        } else {
+            directCfg = nil
+        }
+
+        var activeIP = cfg["last_active_node"] as? String ?? ""
+        if activeIP.isEmpty {
+            activeIP = cfg["last_verified_cf_ip"] as? String ?? ""
+        }
+        if activeIP.isEmpty {
+            if directCfg?.hasReality == true {
+                activeIP = Self.directRealityID
+            } else if let first = nodes.first {
+                activeIP = first.ip
+            }
+        }
+
+        let proxyList = (root["proxy"] as? [String]) ?? placeholder().proxyDomains
+        let directList = (root["direct"] as? [String]) ?? []
+        let bannedList = (root["banned"] as? [String]) ?? []
+
+        return ServerProfile(
+            uuid: uuid,
+            host: host,
+            sni: sni,
+            port: port,
+            path: path,
+            fingerprint: fingerprint,
+            activeIP: activeIP,
+            routingMode: routingMode,
+            nodes: nodes,
+            proxyDomains: proxyList,
+            directDomains: directList,
+            directLine: directCfg,
+            enabledWhitelistApps: AppWhitelistPreset.defaultEnabledIDs,
+            lockCurrentNode: lockCurrent,
+            autoFailover: true,
+            bannedIPs: bannedList
         )
     }
 
@@ -256,26 +556,29 @@ public enum SingBoxConfigBuilder {
         }
 
         let proxyDomains = cleanDomains(profile.proxyDomains)
-        let directDomains = cleanDomains(profile.directDomains + (host.isEmpty || host == "example.com" ? [] : [host]))
+        let directDomains = cleanDomains(profile.effectiveDirectDomains + (host.isEmpty || host == "example.com" ? [] : [host]))
 
         var dnsRules: [[String: Any]] = [
             ["outbound": "any", "server": "dns_local"]
         ]
-        var dnsFinal = "dns_remote"
+        var dnsFinal = "dns_local"
 
         switch profile.routingMode {
         case .bypassCN:
-            if !proxyDomains.isEmpty {
-                dnsRules.append(["domain_suffix": proxyDomains, "query_type": ["A", "AAAA"], "server": "dns_fakeip"])
-            }
             if !directDomains.isEmpty {
                 dnsRules.append(["domain_suffix": directDomains, "server": "dns_local"])
             }
             if hasGeositeCN {
                 dnsRules.append(["rule_set": "geosite-cn", "server": "dns_local"])
             }
-            dnsRules.append(["query_type": ["A", "AAAA"], "server": "dns_fakeip"])
-            dnsFinal = "dns_remote"
+            if !proxyDomains.isEmpty {
+                dnsRules.append(["domain_suffix": proxyDomains, "query_type": ["A", "AAAA"], "server": "dns_fakeip"])
+            }
+            if hasGeositeNonCN {
+                dnsRules.append(["rule_set": "geosite-geolocation-!cn", "query_type": ["A", "AAAA"], "server": "dns_fakeip"])
+            }
+            // Default to real local DNS so unlisted domestic/company domains resolve to CN IPs and match geoip-cn!
+            dnsFinal = "dns_local"
 
         case .blacklist:
             if !directDomains.isEmpty {
@@ -297,23 +600,25 @@ public enum SingBoxConfigBuilder {
         var routeRules: [[String: Any]] = [
             ["action": "sniff"],
             ["protocol": "dns", "action": "hijack-dns"],
-            ["ip_is_private": true, "outbound": "direct"],
-            ["network": "udp", "port": 443, "action": "reject"]
+            ["ip_is_private": true, "outbound": "direct"]
         ]
         var routeFinal = "proxy"
 
         switch profile.routingMode {
         case .bypassCN:
-            if !proxyDomains.isEmpty {
-                routeRules.append(["domain_suffix": proxyDomains, "outbound": "proxy"])
-            }
+            // Domestic whitelist FIRST — keeps QUIC intact and avoids overseas round-trip
             if !directDomains.isEmpty {
                 routeRules.append(["domain_suffix": directDomains, "outbound": "direct"])
+            }
+            if !proxyDomains.isEmpty {
+                routeRules.append(["network": "udp", "port": 443, "domain_suffix": proxyDomains, "action": "reject"])
+                routeRules.append(["domain_suffix": proxyDomains, "outbound": "proxy"])
             }
             let cnRuleSets = [hasGeositeCN ? "geosite-cn" : nil, hasGeoipCN ? "geoip-cn" : nil].compactMap { $0 }
             if !cnRuleSets.isEmpty {
                 routeRules.append(["rule_set": cnRuleSets, "outbound": "direct"])
             }
+            routeRules.append(["network": "udp", "port": 443, "action": "reject"])
             routeFinal = "proxy"
 
         case .blacklist:
@@ -321,14 +626,17 @@ public enum SingBoxConfigBuilder {
                 routeRules.append(["domain_suffix": directDomains, "outbound": "direct"])
             }
             if !proxyDomains.isEmpty {
+                routeRules.append(["network": "udp", "port": 443, "domain_suffix": proxyDomains, "action": "reject"])
                 routeRules.append(["domain_suffix": proxyDomains, "outbound": "proxy"])
             }
             if hasGeositeNonCN {
+                routeRules.append(["network": "udp", "port": 443, "rule_set": ["geosite-geolocation-!cn"], "action": "reject"])
                 routeRules.append(["rule_set": ["geosite-geolocation-!cn"], "outbound": "proxy"])
             }
             routeFinal = "direct"
 
         case .global:
+            routeRules.append(["network": "udp", "port": 443, "action": "reject"])
             routeFinal = "proxy"
         }
 
@@ -374,6 +682,12 @@ public enum SingBoxConfigBuilder {
                     "mtu": 9000,
                     "auto_route": true,
                     "strict_route": false,
+                    "route_exclude_address": [
+                        "10.0.0.0/8",
+                        "172.16.0.0/12",
+                        "192.168.0.0/16",
+                        "127.0.0.0/8"
+                    ],
                     "stack": "gvisor"
                 ],
                 [
@@ -453,7 +767,8 @@ public enum SingBoxConfigBuilder {
                 "password": dl.hy2Auth,
                 "tls": [
                     "enabled": true,
-                    "server_name": "tls",
+                    "server_name": dl.hy2SNI.isEmpty ? "tls" : dl.hy2SNI,
+                    "alpn": ["h3"],
                     "insecure": true
                 ]
             ]
@@ -488,13 +803,15 @@ public enum SingBoxConfigBuilder {
         ]
     }
 
-    private static func cleanDomains(_ raw: [String]) -> [String] {
+    public static func cleanDomains(_ raw: [String]) -> [String] {
         var seen = Set<String>()
         var result: [String] = []
         for item in raw {
             var d = item.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
             if d.hasPrefix("geosite:") || d.hasPrefix("geoip:") { continue }
             if d.hasPrefix("domain:") { d = String(d.dropFirst("domain:".count)) }
+            if d.hasPrefix("full:") { d = String(d.dropFirst("full:".count)) }
+            if d.hasPrefix(".") { d = String(d.dropFirst()) }
             if d.isEmpty || seen.contains(d) { continue }
             if d.allSatisfy({ $0.isNumber || $0 == "." }) { continue }
             seen.insert(d)

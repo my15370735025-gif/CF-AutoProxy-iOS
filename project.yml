@@ -29,8 +29,8 @@ targets:
       base:
         PRODUCT_NAME: CF-AutoProxy
         PRODUCT_BUNDLE_IDENTIFIER: com.thvse.cfautoproxy
-        MARKETING_VERSION: "6.0.0"
-        CURRENT_PROJECT_VERSION: "6"
+        MARKETING_VERSION: "6.1.0"
+        CURRENT_PROJECT_VERSION: "7"
         INFOPLIST_FILE: App/Info.plist
         CODE_SIGN_ENTITLEMENTS: Entitlements/CF-AutoProxy.entitlements
         TARGETED_DEVICE_FAMILY: "1,2"
@@ -54,8 +54,8 @@ targets:
       base:
         PRODUCT_NAME: PacketTunnel
         PRODUCT_BUNDLE_IDENTIFIER: com.thvse.cfautoproxy.PacketTunnel
-        MARKETING_VERSION: "6.0.0"
-        CURRENT_PROJECT_VERSION: "6"
+        MARKETING_VERSION: "6.1.0"
+        CURRENT_PROJECT_VERSION: "7"
         INFOPLIST_FILE: PacketTunnel/Info.plist
         CODE_SIGN_ENTITLEMENTS: Entitlements/PacketTunnel.entitlements
         APPLICATION_EXTENSION_API_ONLY: YES

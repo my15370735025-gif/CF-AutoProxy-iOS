@@ -23,16 +23,16 @@
     ],
     "rules": [
       { "outbound": "any", "server": "dns_local" },
-      { "domain_suffix": ["google.com", "x.com"], "query_type": ["A", "AAAA"], "server": "dns_fakeip" },
-      { "domain_suffix": ["baidu.com"], "server": "dns_local" },
+      { "domain_suffix": ["maxvision.eicp.net", "api.youdu.net", "youdu.cn", "qq.com", "douyin.com", "alipay.com", "95516.com", "touker.com", "chelaile.net.cn", "baidu.com"], "server": "dns_local" },
       { "rule_set": "geosite-cn", "server": "dns_local" },
-      { "query_type": ["A", "AAAA"], "server": "dns_fakeip" }
+      { "domain_suffix": ["google.com", "x.com"], "query_type": ["A", "AAAA"], "server": "dns_fakeip" },
+      { "rule_set": "geosite-geolocation-!cn", "query_type": ["A", "AAAA"], "server": "dns_fakeip" }
     ],
     "fakeip": {
       "enabled": true,
       "inet4_range": "198.18.0.0/15"
     },
-    "final": "dns_remote",
+    "final": "dns_local",
     "strategy": "ipv4_only",
     "independent_cache": true
   },
@@ -44,6 +44,12 @@
       "mtu": 9000,
       "auto_route": true,
       "strict_route": false,
+      "route_exclude_address": [
+        "10.0.0.0/8",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "127.0.0.0/8"
+      ],
       "stack": "gvisor"
     },
     {
@@ -88,10 +94,11 @@
       { "action": "sniff" },
       { "protocol": "dns", "action": "hijack-dns" },
       { "ip_is_private": true, "outbound": "direct" },
-      { "network": "udp", "port": 443, "action": "reject" },
+      { "domain_suffix": ["maxvision.eicp.net", "api.youdu.net", "youdu.cn", "qq.com", "douyin.com", "alipay.com", "95516.com", "touker.com", "chelaile.net.cn", "baidu.com"], "outbound": "direct" },
+      { "network": "udp", "port": 443, "domain_suffix": ["google.com", "x.com"], "action": "reject" },
       { "domain_suffix": ["google.com", "x.com"], "outbound": "proxy" },
-      { "domain_suffix": ["baidu.com"], "outbound": "direct" },
-      { "rule_set": ["geosite-cn", "geoip-cn"], "outbound": "direct" }
+      { "rule_set": ["geosite-cn", "geoip-cn"], "outbound": "direct" },
+      { "network": "udp", "port": 443, "action": "reject" }
     ],
     "final": "proxy"
   },

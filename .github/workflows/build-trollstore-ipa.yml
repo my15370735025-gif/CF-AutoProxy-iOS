@@ -124,11 +124,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create v6.0.0 CF-AutoProxy.ipa \
+          gh release create v6.1.0 CF-AutoProxy.ipa \
             --repo "${{ github.repository }}" \
-            --title "CF-AutoProxy v6.0.0 for TrollStore (iOS 16+)" \
-            --notes "Rebuilt on sing-box Libbox v1.11.15 (native gVisor TUN + FakeIP + offline China split routing)." \
+            --title "CF-AutoProxy v6.1.0 for TrollStore (iOS 16+)" \
+            --notes "v6.1.0: Fixed domestic/YouDu FakeIP routing, added 7-app direct whitelist presets, direct-before-QUIC-reject rules, LAN route exclusion, PC v6 JSON import, direct line comparison & node lock." \
             2>/dev/null || \
-          gh release upload v6.0.0 CF-AutoProxy.ipa \
+          gh release upload v6.1.0 CF-AutoProxy.ipa \
             --repo "${{ github.repository }}" \
             --clobber
