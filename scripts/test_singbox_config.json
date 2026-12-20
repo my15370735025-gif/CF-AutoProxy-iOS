@@ -23,7 +23,7 @@
     ],
     "rules": [
       { "outbound": "any", "server": "dns_local" },
-      { "domain_suffix": ["maxvision.eicp.net", "api.youdu.net", "youdu.cn", "qq.com", "douyin.com", "alipay.com", "95516.com", "touker.com", "chelaile.net.cn", "baidu.com"], "server": "dns_local" },
+      { "domain_suffix": ["maxvision.eicp.net", "api.youdu.net", "youdu.cn", "qq.com", "douyin.com", "alipay.com", "95516.com", "touker.com", "chelaile.net.cn", "pinduoduo.com", "smoba.qq.com", "yangjibao.com", "betasmart.tech", "doubao.com", "12306.cn", "baidu.com"], "server": "dns_local" },
       { "rule_set": "geosite-cn", "server": "dns_local" },
       { "domain_suffix": ["google.com", "x.com"], "query_type": ["A", "AAAA"], "server": "dns_fakeip" },
       { "rule_set": "geosite-geolocation-!cn", "query_type": ["A", "AAAA"], "server": "dns_fakeip" }
@@ -91,10 +91,12 @@
       { "tag": "geosite-geolocation-!cn", "type": "local", "format": "binary", "path": "Resources/Rules/geosite-geolocation-!cn.srs" }
     ],
     "rules": [
-      { "action": "sniff" },
-      { "protocol": "dns", "action": "hijack-dns" },
+      { "port": 53, "action": "hijack-dns" },
       { "ip_is_private": true, "outbound": "direct" },
-      { "domain_suffix": ["maxvision.eicp.net", "api.youdu.net", "youdu.cn", "qq.com", "douyin.com", "alipay.com", "95516.com", "touker.com", "chelaile.net.cn", "baidu.com"], "outbound": "direct" },
+      { "rule_set": ["geoip-cn"], "outbound": "direct" },
+      { "action": "sniff", "timeout": "100ms" },
+      { "protocol": "dns", "action": "hijack-dns" },
+      { "domain_suffix": ["maxvision.eicp.net", "api.youdu.net", "youdu.cn", "qq.com", "douyin.com", "alipay.com", "95516.com", "touker.com", "chelaile.net.cn", "pinduoduo.com", "smoba.qq.com", "yangjibao.com", "betasmart.tech", "doubao.com", "12306.cn", "baidu.com"], "outbound": "direct" },
       { "network": "udp", "port": 443, "domain_suffix": ["google.com", "x.com"], "action": "reject" },
       { "domain_suffix": ["google.com", "x.com"], "outbound": "proxy" },
       { "rule_set": ["geosite-cn", "geoip-cn"], "outbound": "direct" },

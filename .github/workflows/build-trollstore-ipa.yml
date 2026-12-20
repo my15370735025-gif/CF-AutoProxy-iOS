@@ -124,11 +124,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create v6.1.0 CF-AutoProxy.ipa \
+          gh release create v6.2.0 CF-AutoProxy.ipa \
             --repo "${{ github.repository }}" \
-            --title "CF-AutoProxy v6.1.0 for TrollStore (iOS 16+)" \
-            --notes "v6.1.0: Fixed domestic/YouDu FakeIP routing, added 7-app direct whitelist presets, direct-before-QUIC-reject rules, LAN route exclusion, PC v6 JSON import, direct line comparison & node lock." \
+            --title "CF-AutoProxy v6.2.0 for TrollStore (iOS 16+)" \
+            --notes "v6.2.0: Added 6 domestic app whitelist presets (Pinduoduo, Honor of Kings, Yangjibao/Xiaobei, Doushengsheng, Doubao, 12306 — 13 total) with automatic whitelist migration, moved geoip-cn before sniff (100ms timeout) for zero-delay game/IM direct routing, and enabled ATS for plain-HTTP diagnostic probes." \
             2>/dev/null || \
-          gh release upload v6.1.0 CF-AutoProxy.ipa \
+          gh release upload v6.2.0 CF-AutoProxy.ipa \
             --repo "${{ github.repository }}" \
             --clobber

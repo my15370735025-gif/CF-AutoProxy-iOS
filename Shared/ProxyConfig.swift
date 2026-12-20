@@ -180,6 +180,77 @@ public struct AppWhitelistPreset: Identifiable, Hashable {
                 "chelaile.net.cn", "chelaile.com", "chelaile.cn",
                 "yuangongbao.com", "metabus.cn"
             ]
+        ),
+        AppWhitelistPreset(
+            id: "pinduoduo",
+            name: "拼多多",
+            icon: "bag.fill",
+            domains: [
+                "pinduoduo.com", "yangkeduo.com", "pddpic.com", "pddstat.com",
+                "pddcdn.com", "pddugc.com", "pinduoduo.net", "pdd.com",
+                "hutaojie.com", "duoduocdn.com", "pddstatic.com"
+            ]
+        ),
+        AppWhitelistPreset(
+            id: "wzry",
+            name: "王者荣耀",
+            icon: "gamecontroller.fill",
+            domains: [
+                "smoba.qq.com", "pvp.qq.com", "wzry.qq.com", "game.qq.com",
+                "msdk.qq.com", "igamecj.com", "gcloudsdk.com", "ieganquan.com",
+                "tgp.qq.com", "wegame.com.cn", "midasbuy.com", "qq.com",
+                "gtimg.com", "gtimg.cn", "qpic.cn", "qlogo.cn",
+                "tencent.com", "tencent-cloud.net", "myqcloud.com", "qcloud.com",
+                "qcloudcdn.com", "tdnsv5.com", "tdnsv6.com", "tdnsv8.com",
+                "dnspod.cn", "dnspod.com"
+            ]
+        ),
+        AppWhitelistPreset(
+            id: "yangji",
+            name: "养基宝",
+            icon: "chart.pie.fill",
+            domains: [
+                "yangjibao.com", "xiaobeiyangji.com", "betasmart.tech",
+                "betasmart.cn", "xiaoduotou.com", "xiaoduotou.cn"
+            ]
+        ),
+        AppWhitelistPreset(
+            id: "doushengsheng",
+            name: "抖省省",
+            icon: "tag.fill",
+            domains: [
+                "doushengsheng.com", "douyin.com", "douyinpay.com", "douyincdn.com",
+                "douyinpic.com", "douyinvod.com", "douyinstatic.com", "douyinliving.com",
+                "iesdouyin.com", "amemv.com", "snssdk.com", "bytedance.com",
+                "bytedance.net", "bytedns.net", "bytedns3.com", "byteimg.com",
+                "bytetos.com", "bytegecko.com", "bytegoofy.com", "bytescm.com",
+                "bytecdn.cn", "pstatp.com", "zjcdn.com", "zijieapi.com",
+                "toutiao.com", "toutiaoapi.com", "volccdn.com", "volces.com",
+                "ixigua.com"
+            ]
+        ),
+        AppWhitelistPreset(
+            id: "doubao",
+            name: "豆包",
+            icon: "sparkles",
+            domains: [
+                "doubao.com", "doubao.cn", "doubaoapps.com", "doubaocdn.com",
+                "coze.cn", "volces.com", "volcengine.com", "volcengine.cn",
+                "volcengineapi.com", "volccdn.com", "byteair.cn", "bytedance.com",
+                "bytedance.net", "bytedns.net", "bytedns3.com", "byteimg.com",
+                "byteimgc.com", "bytecimg.com", "bytetos.com", "bytegecko.com",
+                "bytegoofy.com", "bytescm.com", "bytecdn.cn", "bytecdn.com",
+                "bytecdn.net", "zijieapi.com", "snssdk.com"
+            ]
+        ),
+        AppWhitelistPreset(
+            id: "rail12306",
+            name: "铁路12306",
+            icon: "tram.fill",
+            domains: [
+                "12306.cn", "12306.com", "rails.cn", "railway.com.cn",
+                "china-railway.com.cn", "95306.cn", "cr-travel.com"
+            ]
         )
     ]
 
@@ -270,6 +341,7 @@ public struct DirectLineConfig: Codable, Equatable {
 public struct ServerProfile: Codable, Equatable {
     public static let directRealityID = "direct:7950x-reality"
     public static let directHy2ID = "direct:7950x-hy2"
+    public static let currentWhitelistVersion = 2
 
     public static let coreDirectDomains: [String] = [
         "cn", "apple.com", "icloud.com", "cdn-apple.com",
@@ -291,6 +363,7 @@ public struct ServerProfile: Codable, Equatable {
     public var directDomains: [String]
     public var directLine: DirectLineConfig?
     public var enabledWhitelistApps: [String]
+    public var whitelistVersion: Int
     public var lockCurrentNode: Bool
     public var autoFailover: Bool
     public var bannedIPs: [String]
@@ -309,6 +382,7 @@ public struct ServerProfile: Codable, Equatable {
         directDomains: [String],
         directLine: DirectLineConfig?,
         enabledWhitelistApps: [String] = AppWhitelistPreset.defaultEnabledIDs,
+        whitelistVersion: Int = ServerProfile.currentWhitelistVersion,
         lockCurrentNode: Bool = false,
         autoFailover: Bool = true,
         bannedIPs: [String] = []
@@ -326,6 +400,7 @@ public struct ServerProfile: Codable, Equatable {
         self.directDomains = directDomains
         self.directLine = directLine
         self.enabledWhitelistApps = enabledWhitelistApps
+        self.whitelistVersion = whitelistVersion
         self.lockCurrentNode = lockCurrentNode
         self.autoFailover = autoFailover
         self.bannedIPs = bannedIPs
@@ -334,7 +409,7 @@ public struct ServerProfile: Codable, Equatable {
     enum CodingKeys: String, CodingKey {
         case uuid, host, sni, port, path, fingerprint, activeIP, routingMode
         case nodes, proxyDomains, directDomains, directLine
-        case enabledWhitelistApps, lockCurrentNode, autoFailover, bannedIPs
+        case enabledWhitelistApps, whitelistVersion, lockCurrentNode, autoFailover, bannedIPs
     }
 
     public init(from decoder: Decoder) throws {
@@ -351,7 +426,16 @@ public struct ServerProfile: Codable, Equatable {
         self.proxyDomains = try c.decodeIfPresent([String].self, forKey: .proxyDomains) ?? []
         self.directDomains = try c.decodeIfPresent([String].self, forKey: .directDomains) ?? []
         self.directLine = try c.decodeIfPresent(DirectLineConfig.self, forKey: .directLine)
-        self.enabledWhitelistApps = try c.decodeIfPresent([String].self, forKey: .enabledWhitelistApps) ?? AppWhitelistPreset.defaultEnabledIDs
+        var apps = try c.decodeIfPresent([String].self, forKey: .enabledWhitelistApps) ?? AppWhitelistPreset.defaultEnabledIDs
+        let ver = try c.decodeIfPresent(Int.self, forKey: .whitelistVersion) ?? 1
+        if ver < Self.currentWhitelistVersion {
+            let v2AddedIDs = ["pinduoduo", "wzry", "yangji", "doushengsheng", "doubao", "rail12306"]
+            for id in v2AddedIDs where !apps.contains(id) {
+                apps.append(id)
+            }
+        }
+        self.enabledWhitelistApps = apps
+        self.whitelistVersion = Self.currentWhitelistVersion
         self.lockCurrentNode = try c.decodeIfPresent(Bool.self, forKey: .lockCurrentNode) ?? false
         self.autoFailover = try c.decodeIfPresent(Bool.self, forKey: .autoFailover) ?? true
         self.bannedIPs = try c.decodeIfPresent([String].self, forKey: .bannedIPs) ?? []
@@ -422,6 +506,7 @@ public struct ServerProfile: Codable, Equatable {
             ],
             directLine: .empty,
             enabledWhitelistApps: AppWhitelistPreset.defaultEnabledIDs,
+            whitelistVersion: Self.currentWhitelistVersion,
             lockCurrentNode: false,
             autoFailover: true,
             bannedIPs: []
@@ -509,6 +594,7 @@ public struct ServerProfile: Codable, Equatable {
             directDomains: directList,
             directLine: directCfg,
             enabledWhitelistApps: AppWhitelistPreset.defaultEnabledIDs,
+            whitelistVersion: Self.currentWhitelistVersion,
             lockCurrentNode: lockCurrent,
             autoFailover: true,
             bannedIPs: bannedList
@@ -598,10 +684,16 @@ public enum SingBoxConfigBuilder {
         }
 
         var routeRules: [[String: Any]] = [
-            ["action": "sniff"],
-            ["protocol": "dns", "action": "hijack-dns"],
+            ["port": 53, "action": "hijack-dns"],
             ["ip_is_private": true, "outbound": "direct"]
         ]
+        if profile.routingMode == .bypassCN && hasGeoipCN {
+            // Fast-path: real CN IPs (e.g. Honor of Kings game UDP/TCP, WeChat, CN CDNs) bypass sniff (0ms delay).
+            // Safe because proxy/non-CN domains receive FakeIP 198.18.0.0/15, which never matches geoip-cn.
+            routeRules.append(["rule_set": ["geoip-cn"], "outbound": "direct"])
+        }
+        routeRules.append(["action": "sniff", "timeout": "100ms"])
+        routeRules.append(["protocol": "dns", "action": "hijack-dns"])
         var routeFinal = "proxy"
 
         switch profile.routingMode {

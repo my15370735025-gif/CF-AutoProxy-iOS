@@ -21,7 +21,7 @@ final class VPNManager: ObservableObject {
     private var logTimer: Timer?
 
     init() {
-        appendAppLog("CF-AutoProxy v6.1 (sing-box Libbox 内核) 已就绪")
+        appendAppLog("CF-AutoProxy v6.2 (sing-box Libbox 内核) 已就绪")
         Task {
             await loadManager()
         }

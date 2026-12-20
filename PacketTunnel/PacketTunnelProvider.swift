@@ -119,7 +119,7 @@ final class PacketTunnelProvider: NEPacketTunnelProvider {
         }
 
         let jsonConfig = try SingBoxConfigBuilder.buildJSON(profile: profile, rulesDir: AppGroupConfig.rulesDirectoryURL)
-        AppGroupConfig.appendTunnelLog("节点: \(profile.activeIP):\(profile.port) 模式: \(profile.routingMode.displayName)")
+        AppGroupConfig.appendTunnelLog("节点: \(profile.activeDisplayName) 模式: \(profile.routingMode.displayName) 白名单: \(profile.effectiveDirectDomains.count) 域名")
 
         let pInterface = PlatformInterface(tunnel: self)
         self.platformInterface = pInterface

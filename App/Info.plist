@@ -37,6 +37,11 @@
 	<true/>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<true/>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
 	<string>CF-AutoProxy 需要访问本地代理服务与节点测速</string>
 	<key>UIApplicationSceneManifest</key>
