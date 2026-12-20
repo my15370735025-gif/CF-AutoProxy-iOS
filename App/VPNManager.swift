@@ -21,7 +21,7 @@ final class VPNManager: ObservableObject {
     private var logTimer: Timer?
 
     init() {
-        appendAppLog("CF-AutoProxy v6.2 (sing-box Libbox 内核) 已就绪")
+        appendAppLog("CF-AutoProxy v6.3 (sing-box Libbox 内核) 已就绪")
         Task {
             await loadManager()
         }
@@ -322,8 +322,26 @@ final class VPNManager: ObservableObject {
             Task { await importFromFileURL(url) }
             return
         }
-        guard url.scheme?.lowercased() == "cfautoproxy",
-              let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
+        guard url.scheme?.lowercased() == "cfautoproxy" else { return }
+        let hostCmd = (url.host ?? "").lowercased()
+        switch hostCmd {
+        case "disconnect", "stop", "off":
+            disconnect()
+            return
+        case "connect", "start", "on":
+            Task { await connect() }
+            return
+        case "toggle":
+            if isConnected || isConnecting {
+                disconnect()
+            } else {
+                Task { await connect() }
+            }
+            return
+        default:
+            break
+        }
+        guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false),
               let dataParam = comps.queryItems?.first(where: { $0.name == "data" })?.value else {
             return
         }

@@ -110,6 +110,9 @@ jobs:
           echo "=== PacketTunnel Entitlements ==="
           codesign -d --entitlements :- Payload/CF-AutoProxy.app/PlugIns/PacketTunnel.appex
 
+          echo "=== AppIntents Metadata ==="
+          ls -la Payload/CF-AutoProxy.app/Metadata.appintents || true
+
           zip -qry CF-AutoProxy.ipa Payload
           ls -lh CF-AutoProxy.ipa
 
@@ -124,11 +127,11 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create v6.2.0 CF-AutoProxy.ipa \
+          gh release create v6.3.0 CF-AutoProxy.ipa \
             --repo "${{ github.repository }}" \
-            --title "CF-AutoProxy v6.2.0 for TrollStore (iOS 16+)" \
-            --notes "v6.2.0: Added 6 domestic app whitelist presets (Pinduoduo, Honor of Kings, Yangjibao/Xiaobei, Doushengsheng, Doubao, 12306 — 13 total) with automatic whitelist migration, moved geoip-cn before sniff (100ms timeout) for zero-delay game/IM direct routing, and enabled ATS for plain-HTTP diagnostic probes." \
+            --title "CF-AutoProxy v6.3.0 for TrollStore (iOS 16+)" \
+            --notes "v6.3.0: Expanded direct whitelist to 20 presets (added domestic banks, securities/trading, transit/gov including BMAC & carrier auth, e-commerce, social/media, travel/jobs, and risk-control SDKs) with auto-migration, plus iOS 16 AppIntents and URL schemes (cfautoproxy://disconnect|connect|toggle) for zero-touch Shortcuts automation." \
             2>/dev/null || \
-          gh release upload v6.2.0 CF-AutoProxy.ipa \
+          gh release upload v6.3.0 CF-AutoProxy.ipa \
             --repo "${{ github.repository }}" \
             --clobber

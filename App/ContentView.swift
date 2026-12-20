@@ -23,7 +23,7 @@ struct ContentView: View {
                 .padding(.vertical, 12)
             }
             .background(Color(red: 0.06, green: 0.08, blue: 0.12).ignoresSafeArea())
-            .navigationTitle("CF-AutoProxy v6.2 · iOS")
+            .navigationTitle("CF-AutoProxy v6.3 · iOS")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -89,7 +89,7 @@ struct ContentView: View {
                 Text(vpn.statusText)
                     .font(.headline)
                 Spacer()
-                Text("v6.2 · sing-box")
+                Text("v6.3 · sing-box")
                     .font(.caption)
                     .foregroundColor(.secondary)
             }

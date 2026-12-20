@@ -113,7 +113,7 @@ public struct AppWhitelistPreset: Identifiable, Hashable {
     public static let allPresets: [AppWhitelistPreset] = [
         AppWhitelistPreset(
             id: "youdu",
-            name: "有度 (含公司服)",
+            name: "有度(公司)",
             icon: "building.2.fill",
             domains: [
                 "maxvision.eicp.net", "eicp.net", "oray.com", "oray.net",
@@ -251,6 +251,106 @@ public struct AppWhitelistPreset: Identifiable, Hashable {
                 "12306.cn", "12306.com", "rails.cn", "railway.com.cn",
                 "china-railway.com.cn", "95306.cn", "cr-travel.com"
             ]
+        ),
+        AppWhitelistPreset(
+            id: "banks",
+            name: "国内银行",
+            icon: "banknote.fill",
+            domains: [
+                "abchina.com", "abchina.com.cn", "95599.cn",
+                "ccb.com", "ccb.cn", "ccbids.cn", "ccb-life.com.cn", "95533.com",
+                "cmbchina.com", "cmbchina.cn", "cmbimg.com", "cmburl.cn", "95555.com",
+                "icbc.com.cn", "icbc.com", "boc.cn", "bankofchina.com",
+                "bankcomm.com", "95559.com.cn", "psbc.com", "citicbank.com", "ecitic.com",
+                "pingan.com", "pingan.com.cn", "spdb.com.cn", "cmbc.com.cn",
+                "cib.com.cn", "cebbank.com", "hxb.com.cn", "cgbchina.com.cn",
+                "bankofbeijing.com.cn", "bosc.cn", "nbcb.com.cn", "hzbank.com.cn",
+                "picc.com", "picc.com.cn", "epicc.com.cn", "95518.com",
+                "nucc.com", "cfca.com.cn", "pbccrc.org.cn"
+            ]
+        ),
+        AppWhitelistPreset(
+            id: "trading",
+            name: "证券交易",
+            icon: "chart.bar.fill",
+            domains: [
+                "eastmoney.com", "1234567.com.cn", "emsec.cn", "dfcfw.com",
+                "10jqka.com.cn", "ths123.com", "hexin.cn", "citics.com", "gtja.com",
+                "htsec.com", "htsc.com.cn", "zhangle.com", "cmschina.com", "gf.com.cn",
+                "guosen.com.cn", "cicc.com", "csc108.com", "chinastock.com.cn",
+                "swhysc.com", "ebscn.com", "xyzq.com.cn", "cjsc.com", "foundersec.com",
+                "essence.com.cn", "hx168.com.cn", "xueqiu.com", "imedao.com",
+                "sse.com.cn", "szse.cn", "bse.cn", "chinaclear.cn", "csrc.gov.cn",
+                "amac.org.cn", "sac.net.cn", "cfmmc.com", "shfe.com.cn", "dce.com.cn",
+                "czce.com.cn", "cffex.com.cn", "ine.cn"
+            ]
+        ),
+        AppWhitelistPreset(
+            id: "transit_gov",
+            name: "一卡通政务",
+            icon: "building.columns.fill",
+            domains: [
+                "bmac.com.cn", "bmac.cn", "yikatong.com.cn", "ebmac.cn",
+                "bjykt.com", "bjykt.cn", "bjsubway.com", "122.gov.cn", "tmri.cn",
+                "gab.gov.cn", "mps.gov.cn", "nhsa.gov.cn", "hsa.gov.cn", "gov.cn",
+                "chinatax.gov.cn", "mohrss.gov.cn", "gjzwfw.gov.cn", "beijing.gov.cn",
+                "189.cn", "chinatelecom.com.cn", "chinatelecom-h.com", "ct10000.com",
+                "id6.me", "cmpassport.com", "10086.cn", "wo.cn", "10010.com"
+            ]
+        ),
+        AppWhitelistPreset(
+            id: "ecommerce",
+            name: "淘宝京东美团",
+            icon: "cart.fill",
+            domains: [
+                "taobao.com", "tmall.com", "tbcdn.cn", "taobaocdn.com", "alicdn.com",
+                "mmstat.com", "goofish.com", "freshhema.com", "hmxs.cn", "damai.cn",
+                "cainiao.com", "1688.com", "jd.com", "360buy.com", "360buyimg.com",
+                "jdcloud.com", "jcloudcs.com", "jdpay.com", "jingdong.com", "3.cn",
+                "meituan.com", "meituan.net", "sankuai.com", "dianping.com",
+                "dpfile.com", "maoyan.com", "ddxq.mobi", "100.me", "dewu.com",
+                "poizon.com", "shihuo.cn", "hupu.com", "zhuanzhuan.com", "58.com",
+                "58cdn.com.cn", "anjuke.com", "sf-express.com", "sf-express.cn"
+            ]
+        ),
+        AppWhitelistPreset(
+            id: "social_media",
+            name: "小红书B站快手",
+            icon: "play.tv.fill",
+            domains: [
+                "xiaohongshu.com", "xhscdn.com", "xingin.com", "bilibili.com",
+                "bilivideo.com", "bilivideo.cn", "hdslb.com", "biliapi.net",
+                "biliapi.com", "acg.tv", "b23.tv", "kuaishou.com", "gifshow.com",
+                "ksapisrv.com", "yximgs.com", "kwimgs.com", "kwaicdn.com", "kwai.net",
+                "moonshot.cn", "kimi.com", "meeting.qq.com", "capcut.cn",
+                "ulikecam.com", "jianying.com", "retouch.cn", "fanqienovel.com",
+                "changdunovel.com", "hongguoduanju.com", "netease.com", "163.com",
+                "126.com", "uu.163.com", "ezvizlife.com", "ys7.com"
+            ]
+        ),
+        AppWhitelistPreset(
+            id: "travel_life",
+            name: "出行地图招聘",
+            icon: "map.fill",
+            domains: [
+                "amap.com", "autonavi.com", "hellobike.com", "helloglobal.com",
+                "qunar.com", "qunarzz.com", "suanya.cn", "ctrip.com", "c-ctrip.com",
+                "chebada.com", "tongcheng.com", "ly.com", "zhipin.com",
+                "bosszhipin.com", "zhaopin.com", "zhaopin.cn", "51job.com",
+                "51jobcdn.com", "leoao.com", "giant.com.cn", "giantchina.com",
+                "niimbot.com", "jc-ai.com", "suofang.com"
+            ]
+        ),
+        AppWhitelistPreset(
+            id: "cn_auth_sdk",
+            name: "风控实名SDK",
+            icon: "checkmark.shield.fill",
+            domains: [
+                "geetest.com", "dun.163.com", "dingxiang-inc.com", "shumei.com",
+                "fengkongcloud.com", "captcha.qq.com", "verify.qq.com", "faceid.qq.com",
+                "jpush.cn", "jiguang.cn", "getui.com", "igexin.com", "umeng.com",
+                "umengcloud.com", "bugly.qq.com", "dns.alidns.com", "doh.pub", "dns.pub"
+            ]
         )
     ]
 
@@ -341,7 +441,7 @@ public struct DirectLineConfig: Codable, Equatable {
 public struct ServerProfile: Codable, Equatable {
     public static let directRealityID = "direct:7950x-reality"
     public static let directHy2ID = "direct:7950x-hy2"
-    public static let currentWhitelistVersion = 2
+    public static let currentWhitelistVersion = 3
 
     public static let coreDirectDomains: [String] = [
         "cn", "apple.com", "icloud.com", "cdn-apple.com",
@@ -428,9 +528,15 @@ public struct ServerProfile: Codable, Equatable {
         self.directLine = try c.decodeIfPresent(DirectLineConfig.self, forKey: .directLine)
         var apps = try c.decodeIfPresent([String].self, forKey: .enabledWhitelistApps) ?? AppWhitelistPreset.defaultEnabledIDs
         let ver = try c.decodeIfPresent(Int.self, forKey: .whitelistVersion) ?? 1
-        if ver < Self.currentWhitelistVersion {
+        if ver < 2 {
             let v2AddedIDs = ["pinduoduo", "wzry", "yangji", "doushengsheng", "doubao", "rail12306"]
             for id in v2AddedIDs where !apps.contains(id) {
+                apps.append(id)
+            }
+        }
+        if ver < 3 {
+            let v3AddedIDs = ["banks", "trading", "transit_gov", "ecommerce", "social_media", "travel_life", "cn_auth_sdk"]
+            for id in v3AddedIDs where !apps.contains(id) {
                 apps.append(id)
             }
         }
